@@ -3,7 +3,7 @@
 export function normalizeSearchText(value) {
   return String(value || '')
     .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\\u0300-\\u036f]/g, '')
     .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
     .replace(/([a-z])([A-Z])/g, '$1 $2')
     .toLocaleLowerCase('en-IN')
@@ -11,7 +11,7 @@ export function normalizeSearchText(value) {
     .replace(/([0-9])([a-z])/g, '$1 $2')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
-    .replace(/\s+/g, ' ')
+    .replace(/\\s+/g, ' ')
 }
 
 export function searchTokens(value) {
@@ -100,10 +100,32 @@ export function scoreSearchItem(item, term, getLabel = value => value?.label || 
 }
 
 export function rankSearchItems(items, term, getLabel = item => item?.label || item?.title || '') {
-  return [...(items || [])].sort((a, b) =>
-    scoreSearchItem(b, term, getLabel) - scoreSearchItem(a, term, getLabel)
-    || (TYPE_TIE_BREAK[b?.type] || 0) - (TYPE_TIE_BREAK[a?.type] || 0)
-    || String((Array.isArray(getLabel(a)) ? getLabel(a)[0] : getLabel(a)) || '').localeCompare(String((Array.isArray(getLabel(b)) ? getLabel(b)[0] : getLabel(b)) || ''))
-    || String(a?.id || '').localeCompare(String(b?.id || ''))
+  return [...(items || [])]
+    .map(item => ({ item, score: scoreSearchItem(item, term, getLabel) }))
+    .filter(entry => entry.score > 0)
+    .sort((a, b) =>
+      b.score - a.score
+      || (TYPE_TIE_BREAK[b.item?.type] || 0) - (TYPE_TIE_BREAK[a.item?.type] || 0)
+      || String((Array.isArray(getLabel(a.item)) ? getLabel(a.item)[0] : getLabel(a.item)) || '').localeCompare(String((Array.isArray(getLabel(b.item)) ? getLabel(b.item)[0] : getLabel(b.item)) || ''))
+      || String(a.item?.id || '').localeCompare(String(b.item?.id || ''))
+    )
+    .map(entry => entry.item)
+}
+
+// Live suggestions resolve a strong company/distributor/brand/division name
+// before showing fuzzy catalogue matches. This prevents zero-score products
+// that merely share a broad database prefix from crowding out the right entity.
+export function rankSearchSuggestions(items, term, getLabel = item => item?.label || item?.title || '') {
+  const ranked = rankSearchItems(items, term, getLabel)
+  const primaryTypes = new Set(['company', 'distributor', 'division', 'brand'])
+  const primaryMatches = ranked.filter(item =>
+    primaryTypes.has(item?.type) && scoreSearchItem(item, term, getLabel) >= 800
   )
+  if (!primaryMatches.length) return ranked
+
+  const primaryIds = new Set(primaryMatches.map(item => item?.type + ':' + item?.id))
+  return [
+    ...primaryMatches,
+    ...ranked.filter(item => !primaryIds.has(item?.type + ':' + item?.id))
+  ]
 }
