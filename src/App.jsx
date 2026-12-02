@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Search, Building2, Truck, Package, ArrowRight, ShieldCheck, LoaderCircle, MapPin, Phone, MessageCircle, ArrowLeft, UserRound, Flag, X, CheckCircle2, Sun, Moon, Menu } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { fetchAllPages, fetchByIds } from './lib/queryHelpers'
-import { applyFlexibleSearch, rankSearchItems } from './lib/searchUtils'
+import { applyFlexibleSearch, rankSearchItems, rankSearchSuggestions } from './lib/searchUtils'
 import { resolveProductDistributors } from './lib/relationshipResolver'
 import { groupDistributorAssignments } from './lib/profileUtils'
 const BrowseDirectory = lazy(() => import('./BrowseDirectory'))
@@ -359,7 +359,7 @@ export default function App(){
       if(!seen.has('product-'+x.id)){seen.add('product-'+x.id);next.push({type:'product',id:x.id,label:x.product_name,meta:'Product'})}
     })
     // Rank punctuation-insensitive and near-spelling matches before showing suggestions.
-    setSuggestions(rankSearchItems(next,term,item=>item.label).slice(0,25))
+    setSuggestions(rankSearchSuggestions(next,term,item=>item.label).slice(0,5))
     setSuggestionLoading(false)
   }
 
