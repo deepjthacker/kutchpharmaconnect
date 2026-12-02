@@ -346,7 +346,7 @@ export default function App(){
       if(!seen.has('company-'+x.id)){seen.add('company-'+x.id);next.push({type:'company',id:x.id,label:x.company_name,meta:x.short_name||'Company'})}
     })
     ;[...(di.data||[]),...(ad.data||[])].forEach(x=>{
-      if(!seen.has('distributor-'+x.id)){seen.add('distributor-'+x.id);next.push({type:'distributor',id:x.id,label:x.distributor_name,meta:x.contact_person?'Distributor • '+x.contact_person:'Distributor'})}
+      if(!seen.has('distributor-'+x.id)){seen.add('distributor-'+x.id);next.push({type:'distributor',id:x.id,label:x.distributor_name,meta:'Distributor'})}
     })
     const divisionCompanyMap=new Map((divisionCompanies.data||[]).map(x=>[x.id,x.company_name]))
     ;(dv.data||[]).forEach(x=>{
@@ -570,7 +570,7 @@ export default function App(){
 
       if(distributorMatch||locationMatch){
         const current=matchedDistributorCards.get(distributor.id)||{type:'distributor',id:distributor.id,title:distributor.distributor_name,mobile:distributor.mobile||null,address:distributor.address||null,listings:[]}
-        current.listings.push({id:rel.id,companyName:company.company_name,scope:brand?'Brand: '+brand.brand_name:(division?'Division: '+division.division_name:'Company-level listing')})
+        current.listings.push({id:rel.id})
         matchedDistributorCards.set(distributor.id,current)
       }
     })
@@ -578,7 +578,6 @@ export default function App(){
     // Group matching assignments into one result per distributor.
     matchedDistributorCards.forEach(card=>{
       card.listings=[...new Map(card.listings.map(item=>[item.id,item])).values()]
-      card.preview=[...new Set(card.listings.slice(0,3).map(item=>item.companyName+' · '+item.scope))]
       card.listingCount=card.listings.length
       cards.push(card)
     })
@@ -1492,11 +1491,8 @@ export default function App(){
                            <div className="result-icon distributor-icon"><Truck size={19}/></div>
                            <div className="result-copy">
                              <strong>{r.title}</strong>
-                             <span className="result-relation">Distributor · {r.listingCount} handled listing{r.listingCount===1?'':'s'}</span>
-                             {r.preview?.map((item,index)=><span className="result-meta" key={index}>{item}</span>)}
-                             {r.listingCount>3&&<span className="result-meta">+{r.listingCount-3} more handled listings</span>}
-                             {r.address&&<span className="result-meta">{r.address}</span>}
-                             {r.mobile&&<div className="result-phone"><Phone size={13}/><a href={phoneLink(r.mobile)} onClick={e=>{e.stopPropagation();trackDistributorActivity({event_type:'call_click',distributor_id:r.id})}}>{r.mobile}</a></div>}
+                             <span className="result-relation">Distributor</span>
+                             <span className="result-meta">Open distributor profile to view handled companies and contact details.</span>
                            </div>
                            <button className="result-open" aria-label={'Open '+r.title+' distributor profile'} onClick={e=>{e.stopPropagation();openProfile('distributor',r.id)}}><ArrowRight size={18}/></button>
                          </div>
