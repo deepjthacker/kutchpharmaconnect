@@ -121,7 +121,32 @@ function drawShareCard(profile, siteUrl, profileUrl) {
   let titleY = 390
   titleLines.forEach(line => { ctx.fillText(line, 66, titleY); titleY += 52 })
 
-  const summaryY = titleY + 8
+  const isProduct = profile?.type === 'product'
+  let hierarchyBottom = titleY
+  if (isProduct) {
+    const companyName = entity.company?.company_name || entity.company_name || 'Company not assigned'
+    const divisionName = entity.division?.division_name || entity.division_name || ''
+    const panelY = titleY + 14
+    const panelHeight = divisionName ? 132 : 92
+    roundedRect(ctx, 66, panelY, 948, panelHeight, 18, '#ffffff', colors.line)
+    ctx.fillStyle = colors.muted
+    ctx.font = '700 18px Arial, sans-serif'
+    ctx.fillText('COMPANY', 94, panelY + 34)
+    ctx.fillStyle = colors.ink
+    ctx.font = '700 27px Arial, sans-serif'
+    wrapText(ctx, companyName, 890).slice(0, 1).forEach((line, index) => ctx.fillText(line, 94, panelY + 68 + index * 32))
+    if (divisionName) {
+      ctx.fillStyle = colors.muted
+      ctx.font = '700 18px Arial, sans-serif'
+      ctx.fillText('DIVISION', 94, panelY + 100)
+      ctx.fillStyle = colors.ink
+      ctx.font = '24px Arial, sans-serif'
+      ctx.fillText(wrapText(ctx, divisionName, 850)[0] || '', 230, panelY + 100)
+    }
+    hierarchyBottom = panelY + panelHeight
+  }
+
+  const summaryY = hierarchyBottom + 38
   ctx.fillStyle = colors.muted
   ctx.font = '24px Arial, sans-serif'
   ctx.fillText(`${rels.length} active Kutch ${rels.length === 1 ? 'relationship' : 'relationships'}`, 66, summaryY)
@@ -140,12 +165,13 @@ function drawShareCard(profile, siteUrl, profileUrl) {
   ctx.fillText(isCompany ? 'CURRENTLY HANDLED BY' : profile?.type === 'product' ? 'DISTRIBUTORS LISTED' : 'CURRENTLY HANDLES', 66, y)
   y += 26
 
-  const maxRows = 5
+  const maxRows = isProduct ? 3 : 5
+  const rowStep = 105
   const shown = rels.slice(0, maxRows)
   shown.forEach((rel, index) => {
     const name = getRelationshipName(profile, rel) || 'Name not available'
     const location = getRelationshipLocation(rel)
-    const cardY = y + index * 105
+    const cardY = y + index * rowStep
     roundedRect(ctx, 66, cardY, 948, 88, 14, '#ffffff', colors.line)
     ctx.fillStyle = colors.teal
     ctx.beginPath()
@@ -167,7 +193,7 @@ function drawShareCard(profile, siteUrl, profileUrl) {
     }
   })
 
-  const footerY = y + maxRows * 105 + 10
+  const footerY = y + maxRows * rowStep + 10
   if (rels.length > maxRows) {
     ctx.fillStyle = colors.blue
     ctx.font = '700 21px Arial, sans-serif'
