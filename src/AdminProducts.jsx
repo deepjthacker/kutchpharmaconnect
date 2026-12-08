@@ -12,7 +12,7 @@ export default function AdminProducts({onBack}){
  async function load(){setLoading(true);setError('');try{
   const [p,c,d,b]=await Promise.all([
    loadAll(supabase.from('products').select('id,product_name,company_id,division_id,category_id,generic_name,strength,dosage_form,pack_size,normalized_product_name,status').order('product_name')),
-   loadAll(supabase.from('companies').select('id,company_name').order('company_name')),
+   loadAll(supabase.from('companies').select('id,company_name,parent_company_id').order('company_name')),
    loadAll(supabase.from('divisions').select('id,company_id,division_name').order('division_name')),
    loadAll(supabase.from('brands').select('id,company_id,division_id,brand_name').order('brand_name'))
   ]);setRows(p);setCompanies(c);setDivisions(d);setBrands(b)
