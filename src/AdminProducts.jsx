@@ -11,7 +11,7 @@ export default function AdminProducts({onBack}){
  const [selected,setSelected]=useState(null),[form,setForm]=useState({}),[busy,setBusy]=useState(false)
  async function load(){setLoading(true);setError('');try{
   const [p,c,d,b]=await Promise.all([
-   loadAll(supabase.from('products').select('id,product_name,company_id,division_id,category_id,generic_name,strength,dosage_form,pack_size,normalized_product_name,status').order('product_name')),
+   loadAll(supabase.from('products').select('id,product_name,company_id,division_id,category_id,brand_id,generic_name,strength,dosage_form,pack_size,normalized_product_name,status').order('product_name')),
    loadAll(supabase.from('companies').select('id,company_name,parent_company_id').order('company_name')),
    loadAll(supabase.from('divisions').select('id,company_id,division_name').order('division_name')),
    loadAll(supabase.from('brands').select('id,company_id,division_id,brand_name').order('brand_name'))
@@ -30,7 +30,7 @@ export default function AdminProducts({onBack}){
    const parent=company?.parent_company_id?companyById.get(company.parent_company_id):null
    lines.push([product.product_name,bm.get(product.brand_id)||'',dm.get(product.division_id)||'',company?.company_name||'',parent?.company_name||'',''].map(csvCell).join(','))
   })
-  const blob=new Blob(['\\uFEFF'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8;'})
+  const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'})
   const url=URL.createObjectURL(blob)
   const link=document.createElement('a')
   link.href=url
@@ -40,7 +40,7 @@ export default function AdminProducts({onBack}){
  function edit(x){setSelected(x);setForm({...x})}
  async function save(e){e.preventDefault();if(!selected)return;setBusy(true);setError('')
   const name=form.product_name.trim()
-  const r=await supabase.from('products').update({product_name:name,normalized_product_name:name.toLowerCase().replace(/[^a-z0-9]+/g,''),company_id:form.company_id,division_id:form.division_id||null,generic_name:form.generic_name?.trim()||null,strength:form.strength?.trim()||null,dosage_form:form.dosage_form?.trim()||null,pack_size:form.pack_size?.trim()||null,status:form.status||'active'}).eq('id',selected.id).select('id,product_name,company_id,division_id,category_id,generic_name,strength,dosage_form,pack_size,normalized_product_name,status').single()
+  const r=await supabase.from('products').update({product_name:name,normalized_product_name:name.toLowerCase().replace(/[^a-z0-9]+/g,''),company_id:form.company_id,division_id:form.division_id||null,generic_name:form.generic_name?.trim()||null,strength:form.strength?.trim()||null,dosage_form:form.dosage_form?.trim()||null,pack_size:form.pack_size?.trim()||null,status:form.status||'active'}).eq('id',selected.id).select('id,product_name,company_id,division_id,category_id,brand_id,generic_name,strength,dosage_form,pack_size,normalized_product_name,status').single()
   if(r.error)setError(r.error.message);else{setRows(prev=>prev.map(x=>x.id===r.data.id?r.data:x));setSelected(null)}setBusy(false)
  }
  return <div className="admin-page">
