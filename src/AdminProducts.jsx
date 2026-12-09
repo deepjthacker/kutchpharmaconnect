@@ -32,13 +32,13 @@ export default function AdminProducts({onBack}){
   if(cell.length||row.length){row.push(cell);out.push(row)}
   return out
  }
- const normalizeCompanyName=value=>String(value||'').toLowerCase().replace(/\\b(limited|ltd|private|pvt|company|co|incorporated|inc|llp)\\b/g,'').replace(/[^a-z0-9]/g,'')
+ const normalizeCompanyName=value=>String(value||'').toLowerCase().replace(/\b(limited|ltd|private|pvt|company|co|incorporated|inc|llp)\b/g,'').replace(/[^a-z0-9]/g,'')
  const normalizeProductName=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,'')
  async function importCsv(event){
   const file=event.target.files?.[0];event.target.value='';if(!file)return
   setImporting(true);setImportReport('Reading CSV…');setError('')
   try{
-   const text=await file.text(),matrix=parseCsv(text.replace(/^\\uFEFF/,''))
+   const text=await file.text(),matrix=parseCsv(text.replace(/^\uFEFF/,''))
    if(!matrix.length)throw new Error('The CSV is empty.')
    const headers=matrix[0].map(x=>x.trim().toLowerCase())
    const idx=name=>headers.indexOf(name.toLowerCase())
