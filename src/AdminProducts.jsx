@@ -98,9 +98,9 @@ export default function AdminProducts({onBack}){
    const productIndex=new Set()
    let offset=0
    while(true){
-    const {data,error:err}=await supabase.from('products').select('company_id,normalized_product_name,product_name').range(offset,offset+DB_BATCH-1)
+    const {data,error:err}=await supabase.from('products').select('company_id,normalized_product_name,product_name,strength,dosage_form,pack_size').range(offset,offset+DB_BATCH-1)
     if(err)throw err
-    ;(data||[]).forEach(p=>productIndex.add(p.company_id+'|'+(p.normalized_product_name||norm(p.product_name))))
+    ;(data||[]).forEach(p=>productIndex.add(p.company_id+'|'+(p.normalized_product_name||norm(p.product_name))+'|'+norm(p.strength)+'|'+norm(p.dosage_form)+'|'+norm(p.pack_size)))
     if(!data||data.length<DB_BATCH)break
     offset+=DB_BATCH
    }
@@ -113,7 +113,7 @@ export default function AdminProducts({onBack}){
     const companyState=!row.company?'Missing company':companyMatches.length===0?'Company not found':companyMatches.length>1?'Company match ambiguous':'Company exists'
     const divMatches=company?divisions.filter(d=>d.company_id===company.id&&norm(d.division_name)===norm(row.division)):[],division=divMatches.length===1?divMatches[0]:null
     const brandMatches=company?brands.filter(b=>b.company_id===company.id&&norm(b.brand_name)===norm(row.brand)&&(!row.division||b.division_id===division?.id)):[],brand=brandMatches.length===1?brandMatches[0]:null
-    const productKey=company?company.id+'|'+norm(row.product):''
+    const productKey=company?company.id+'|'+norm(row.product)+'|'+norm(row.strength)+'|'+norm(row.form)+'|'+norm(row.pack):''
     let productState=!row.product?'Missing product name':!company?'Blocked by company match':productIndex.has(productKey)?'Product already exists':inFile.has(productKey)?'Duplicate in uploaded file':'New product'
     if(productKey)inFile.add(productKey)
     const divisionState=!row.division?'Not provided':!company?'Cannot check':division?'Division exists':'Division not found'
