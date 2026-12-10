@@ -105,14 +105,14 @@ export default function AdminProducts({onBack}){
     offset+=DB_BATCH
    }
    const companyIndex=new Map()
-   companies.forEach(c=>[c.company_name,c.legal_name,c.short_name].filter(Boolean).forEach(n=>{const k=normCompany(n);if(!companyIndex.has(k))companyIndex.set(k,[]);if(!companyIndex.get(k).some(x=>x.id===c.id))companyIndex.get(k).push(c)}))
+   companies.filter(c=>c.status==='active').forEach(c=>[c.company_name,c.legal_name,c.short_name].filter(Boolean).forEach(n=>{const k=normCompany(n);if(!companyIndex.has(k))companyIndex.set(k,[]);if(!companyIndex.get(k).some(x=>x.id===c.id))companyIndex.get(k).push(c)}))
    const results=[],inFile=new Set()
    for(const row of fileRows){
     const companyMatches=companyIndex.get(normCompany(row.company))||[]
     const company=companyMatches.length===1?companyMatches[0]:null
     const companyState=!row.company?'Missing company':companyMatches.length===0?'Company not found':companyMatches.length>1?'Company match ambiguous':'Company exists'
-    const divMatches=company?divisions.filter(d=>d.company_id===company.id&&norm(d.division_name)===norm(row.division)):[],division=divMatches.length===1?divMatches[0]:null
-    const brandMatches=company?brands.filter(b=>b.company_id===company.id&&norm(b.brand_name)===norm(row.brand)&&(!row.division||b.division_id===division?.id)):[],brand=brandMatches.length===1?brandMatches[0]:null
+    const divMatches=company?divisions.filter(d=>d.status==='active'&&d.company_id===company.id&&norm(d.division_name)===norm(row.division)):[],division=divMatches.length===1?divMatches[0]:null
+    const brandMatches=company?brands.filter(b=>b.status==='active'&&b.company_id===company.id&&norm(b.brand_name)===norm(row.brand)&&(!row.division||b.division_id===division?.id)):[],brand=brandMatches.length===1?brandMatches[0]:null
     const productKey=company?company.id+'|'+norm(row.product)+'|'+norm(row.strength)+'|'+norm(row.form)+'|'+norm(row.pack):''
     let productState=!row.product?'Missing product name':!company?'Blocked by company match':productIndex.has(productKey)?'Product already exists':inFile.has(productKey)?'Duplicate in uploaded file':'New product'
     if(productKey)inFile.add(productKey)
