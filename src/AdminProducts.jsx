@@ -83,11 +83,11 @@ export default function AdminProducts({onBack}){
   try{
    const matrix=parseCsv((await file.text()).replace(/^\uFEFF/,''))
    if(!matrix.length)throw new Error('The selected CSV is empty.')
-   const headers=matrix[0].map(x=>clean(x).toLowerCase())
+   const headers=matrix[0].map(x=>clean(x).toLowerCase().replace(/[_-]+/g,' ').replace(/\s+/g,' '))
    const find=(...names)=>names.map(n=>headers.indexOf(n.toLowerCase())).find(i=>i>=0)??-1
-   const ix={product:find('product name','product'),company:find('company name','company'),brand:find('brand','brand name'),division:find('division','division name'),parent:find('parent company')}
+   const ix={product:find('product name','product'),company:find('company name','company'),brand:find('brand name','brand'),division:find('division name','division'),parent:find('parent company'),generic:find('generic name','generic'),strength:find('strength'),form:find('dosage form','form'),pack:find('pack size')}
    if(ix.product<0||ix.company<0)throw new Error('Required columns Product Name and Company Name are missing.')
-   const parsed=matrix.slice(1).map((line,i)=>({line:i+2,product:clean(line[ix.product]),company:clean(line[ix.company]),brand:ix.brand>=0?clean(line[ix.brand]):'',division:ix.division>=0?clean(line[ix.division]):'',parent:ix.parent>=0?clean(line[ix.parent]):''})).filter(x=>x.product||x.company)
+   const parsed=matrix.slice(1).map((line,i)=>({line:i+2,product:clean(line[ix.product]),company:clean(line[ix.company]),brand:ix.brand>=0?clean(line[ix.brand]):'',division:ix.division>=0?clean(line[ix.division]):'',parent:ix.parent>=0?clean(line[ix.parent]):'',generic:ix.generic>=0?clean(line[ix.generic]):'',strength:ix.strength>=0?clean(line[ix.strength]):'',form:ix.form>=0?clean(line[ix.form]):'',pack:ix.pack>=0?clean(line[ix.pack]):''})).filter(x=>x.product||x.company)
    setFileRows(parsed);setReport('File loaded: '+parsed.length.toLocaleString()+' non-empty rows. Run validation to compare it with the live KPC database.')
   }catch(e){setReport('Could not read file: '+e.message)}
  }
@@ -135,7 +135,7 @@ export default function AdminProducts({onBack}){
   try{
    let inserted=0
    for(let i=0;i<ready.length;i+=250){
-    const batch=ready.slice(i,i+250).map(r=>({product_name:r.product,normalized_product_name:norm(r.product),company_id:r.companyId,division_id:r.divisionId,brand_id:r.brandId,status:'active'}))
+    const batch=ready.slice(i,i+250).map(r=>({product_name:r.product,normalized_product_name:norm(r.product),company_id:r.companyId,division_id:r.divisionId,brand_id:r.brandId,generic_name:r.generic||null,strength:r.strength||null,dosage_form:r.form||null,pack_size:r.pack||null,status:'active'}))
     const {data,error:err}=await supabase.from('products').insert(batch).select('id')
     if(err)throw new Error('Stopped after '+inserted.toLocaleString()+' inserts: '+err.message)
     inserted+=data?.length||batch.length;setProgress({done:inserted,total:ready.length})
